@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORCEND | Ethereal Nexus++</title>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;500;700&family=Space+Grotesk:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+    :root{
+      /* More intense pastels */
+      --p-mint:#86F7D0;
+      --p-pink:#FF8FA3;
+      --p-blue:#63D6FF;
+      --p-purp:#B58CFF;
+      --p-butter:#FFE27A;
+
+      --bgA:#F7FAFF;
+      --bgB:#DDEBFF;
+
+      --glass-bg: rgba(255,255,255,0.34);
+      --glass-border: rgba(255,255,255,0.62);
+
+      --text-dark:#263248;
+      --text-light:#5D6B86;
+
+      --mx: 50%;
+      --my: 50%;
+
+      --accent: var(--p-blue);
+      --accent2: var(--p-purp);
+
+      --blur: 18px;
+      --grain: 0.08;
+      --motion: 1;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{
+      margin:0; padding:0; width:100%; height:100%;
+      overflow:hidden;
+      background:
+        radial-gradient(900px circle at 18% 15%, rgba(134,247,208,0.35), transparent 62%),
+        radial-gradient(900px circle at 82% 18%, rgba(181,140,255,0.30), transparent 62%),
+        radial-gradient(1100px circle at 55% 90%, rgba(255,143,163,0.24), transparent 64%),
+        linear-gradient(135deg, var(--bgA), var(--bgB));
+      font-family: 'Montserrat', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text-dark);
+    }
+
+    /* Ambient canvas */
+    #ambient-canvas{
+      position:fixed; inset:0;
+      z-index:0;
+      filter: blur(calc(var(--blur) * 1px)) saturate(1.18) contrast(1.03);
+      opacity:0.85;
+      transform: translateZ(0);
+    }
+
+    /* Cursor glow overlay */
+    .cursor-glow{
+      position:fixed; inset:0;
+      z-index:1; pointer-events:none;
+      background:
+        radial-gradient(600px circle at var(--mx) var(--my), rgba(99,214,255,0.28), transparent 58%),
+        radial-gradient(520px circle at calc(var(--mx) + 8%) calc(var(--my) + 8%), rgba(255,143,163,0.18), transparent 60%),
+        radial-gradient(900px circle at 50% 50%, rgba(0,0,0,0.05), rgba(0,0,0,0.12));
+      mix-blend-mode: multiply;
+      opacity:0.85;
+    }
+
+    /* Grain */
+    .grain{
+      position:fixed; inset:-30%;
+      z-index:2; pointer-events:none;
+      opacity: var(--grain);
+      background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+      animation: grainMove 10s steps(10) infinite;
+    }
+    @keyframes grainMove{
+      0%{ transform: translate3d(0,0,0); }
+      100%{ transform: translate3d(-3%,2%,0); }
+    }
+
+    /* Layout */
+    .soft-ui{
+      position:absolute; inset:0;
+      z-index:10;
+      display:grid;
+      grid-template-columns: 320px 1fr 320px;
+      grid-template-rows: 98px 1fr 128px;
+      padding: 26px;
+      gap: 22px;
+      pointer-events:none;
+    }
+
+    /* Glass panels */
+    .glass{
+      background: var(--glass-bg);
+      box-shadow: 0 12px 36px rgba(31,38,135,0.12);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 28px;
+      border: 1px solid var(--glass-border);
+      padding: 22px;
+      pointer-events:auto;
+      transition: transform .22s ease, box-shadow .22s ease;
+      position:relative;
+      overflow:hidden;
+    }
+    .glass:hover{
+      transform: translateY(-3px);
+      box-shadow: 0 20px 52px rgba(31,38,135,0.16);
+    }
+    .glass::after{
+      content:"";
+      position:absolute; inset:-2px;
+      background:
+        radial-gradient(520px circle at 18% 24%, rgba(134,247,208,0.50), transparent 62%),
+        radial-gradient(520px circle at 82% 70%, rgba(181,140,255,0.40), transparent 64%),
+        radial-gradient(520px circle at 55% 20%, rgba(255,226,122,0.22), transparent 66%),
+        linear-gradient(90deg, rgba(255,143,163,0.18), rgba(99,214,255,0.18));
+      opacity:0.50;
+      filter: blur(20px);
+      pointer-events:none;
+    }
+    .glass > *{ position:relative; z-index:1; }
+
+    /* Header */
+    .header{
+      grid-column: 1 / -1;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      padding: 0 16px;
+      gap: 12px;
+    }
+
+    .statusline{
+      display:flex; align-items:center; gap: 10px;
+      color: var(--text-light);
+      font-size: 0.86rem;
+      font-weight: 700;
+      letter-spacing: .6px;
+      min-width: 0;
+      user-select:none;
+    }
+    .dot{
+      width: 10px; height: 10px; border-radius: 50%;
+      background: linear-gradient(45deg, var(--p-mint), var(--p-blue));
+      box-shadow: 0 0 18px rgba(99,214,255,0.55);
+      animation: breathe 4.8s ease-in-out infinite;
+      flex: 0 0 auto;
+    }
+    @keyframes breathe{
+      0%,100%{ transform: scale(1); opacity:0.85; }
+      50%{ transform: scale(1.2); opacity:1; }
+    }
+
+    .datebox{
+      display:flex; align-items:center; gap: 10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.85);
+      background: rgba(255,255,255,0.45);
+      color: var(--text-dark);
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.78rem;
+      letter-spacing: 1.5px;
+      white-space: nowrap;
+      user-select:none;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.28);
+    }
+    .datebox .sep{ opacity:0.55; }
+
+    /* Toggle group */
+    .toggles{
+      display:flex; gap: 10px; align-items:center;
+      flex: 0 0 auto;
+    }
+
+    .toggle{
+      display:flex; align-items:center; gap: 10px;
+      padding: 10px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.85);
+      background: rgba(255,255,255,0.40);
+      box-shadow: 0 10px 22px rgba(31,38,135,0.10);
+      user-select:none;
+    }
+    .toggle label{
+      font-family:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: var(--text-dark);
+      font-weight: 700;
+      opacity:0.85;
+      cursor:pointer;
+    }
+    .switch{
+      width: 46px; height: 26px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.08);
+      border: 1px solid rgba(0,0,0,0.06);
+      position:relative;
+      cursor:pointer;
+      transition: background .18s ease, transform .18s ease;
+    }
+    .knob{
+      position:absolute; top:50%; left:4px;
+      transform: translateY(-50%);
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      background: linear-gradient(45deg, var(--p-butter), var(--p-pink));
+      box-shadow: 0 10px 18px rgba(31,38,135,0.16);
+      transition: left .18s ease, filter .18s ease;
+    }
+    .toggle.on .switch{
+      background: rgba(99,214,255,0.20);
+    }
+    .toggle.on .knob{
+      left: 22px;
+      filter: saturate(1.1);
+    }
+
+    /* Buttons */
+    .pillbtn{
+      border:none;
+      cursor:pointer;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: 800;
+      letter-spacing: .4px;
+      color: var(--text-dark);
+      background: rgba(255,255,255,0.58);
+      box-shadow: 0 10px 22px rgba(31,38,135,0.12);
+      transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+      position:relative; overflow:hidden;
+      user-select:none;
+    }
+    .pillbtn::before{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(45deg, rgba(134,247,208,0.60), rgba(99,214,255,0.52), rgba(181,140,255,0.50));
+      opacity:0;
+      transition: .22s ease;
+    }
+    .pillbtn span{ position:relative; z-index:1; }
+    .pillbtn:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(31,38,135,0.18);
+      filter: saturate(1.06);
+    }
+    .pillbtn:hover::before{ opacity:0.60; }
+    .pillbtn:active{ transform: translateY(0) scale(0.98); }
+
+    .label{
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 1.6px;
+      color: var(--text-light);
+      font-weight: 800;
+      margin-bottom: 8px;
+      user-select:none;
+    }
+    .value{
+      font-size: 1.75rem;
+      font-weight: 300;
+      color: var(--text-dark);
+    }
+
+    /* Left panel mini cards */
+    .grid-2{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .mini-card{
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255,255,255,0.48);
+      border: 1px solid rgba(255,255,255,0.78);
+      box-shadow: 0 8px 18px rgba(31,38,135,0.08);
+      transition: transform .18s ease, box-shadow .18s ease;
+      cursor:pointer;
+      user-select:none;
+      position:relative;
+      overflow:hidden;
+    }
+    .mini-card::after{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(420px circle at 30% 20%, rgba(99,214,255,0.35), transparent 60%);
+      opacity:0.55;
+      filter: blur(18px);
+      pointer-events:none;
+    }
+    .mini-card > *{ position:relative; z-index:1; }
+    .mini-card:hover{ transform: translateY(-2px); box-shadow: 0 14px 28px rgba(31,38,135,0.12); }
+    .mini-k{
+      font-family:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 1.2px;
+      opacity:0.75;
+      text-transform: uppercase;
+    }
+    .mini-v{
+      margin-top: 8px;
+      font-family: "Space Grotesk", system-ui, sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    /* Orb */
+    .orb{
+      width: 62px; height: 62px;
+      border-radius: 50%;
+      background: linear-gradient(45deg, var(--p-mint), var(--p-blue));
+      box-shadow: 0 0 26px rgba(99,214,255,0.55);
+      animation: breathe 6s ease-in-out infinite;
+      margin-top: 10px;
+      border: 2px solid rgba(255,255,255,0.70);
+      cursor:pointer;
+      position:relative;
+      overflow:hidden;
+    }
+    .orb::before{
+      content:"";
+      position:absolute; inset:-2px;
+      background: radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,0.65), rgba(255,255,255,0.0) 60%);
+      opacity:0.45;
+      pointer-events:none;
+      transition: opacity .18s ease;
+    }
+    .orb:active{ transform: scale(0.98); }
+
+    /* Center */
+    .center{
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:center;
+      text-align:center;
+      pointer-events:auto;
+      position:relative;
+      padding: 10px 10px;
+    }
+    .brand{
+      font-family:"Space Grotesk", system-ui, sans-serif;
+      font-weight: 800;
+      margin:0;
+      font-size: clamp(3.2rem, 8vw, 6.4rem);
+      letter-spacing: -2px;
+      background: linear-gradient(to right, var(--p-blue), var(--p-purp), var(--p-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 14px 24px rgba(31,38,135,0.12));
+      user-select:none;
+    }
+
+    /* Subtitle alternation styles */
+    .subtitle{
+      margin-top: 10px;
+      font-size: 1.08rem;
+      font-weight: 600;
+      color: var(--text-light);
+      letter-spacing: 0.3px;
+      transition: opacity .35s ease, transform .35s ease;
+      min-height: 1.4em;
+      user-select:none;
+      display:flex;
+      gap: 10px;
+      align-items:center;
+      justify-content:center;
+      flex-wrap:wrap;
+    }
+    .tag{
+      font-family:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+      font-size: 0.72rem;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.55);
+      border: 1px solid rgba(255,255,255,0.80);
+      box-shadow: 0 10px 18px rgba(31,38,135,0.10);
+      color: var(--text-dark);
+      opacity:0.92;
+    }
+    .tag.nerd{ background: rgba(99,214,255,0.22); border-color: rgba(99,214,255,0.35); }
+    .tag.stoic{ background: rgba(181,140,255,0.18); border-color: rgba(181,140,255,0.32); }
+
+    /* Center actions */
+    .center-actions{
+      margin-top: 18px;
+      display:flex;
+      gap: 12px;
+      justify-content:center;
+      flex-wrap: wrap;
+    }
+    .soft-cta{
+      border:none;
+      cursor:pointer;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.62);
+      border: 1px solid rgba(255,255,255,0.85);
+      color: var(--text-dark);
+      font-weight: 900;
+      letter-spacing: .5px;
+      box-shadow: 0 12px 26px rgba(31,38,135,0.12);
+      transition: transform .18s ease, box-shadow .18s ease;
+      position:relative; overflow:hidden;
+      user-select:none;
+    }
+    .soft-cta::before{
+      content:"";
+      position:absolute; inset:0;
+      background: linear-gradient(45deg, rgba(134,247,208,0.62), rgba(99,214,255,0.52), rgba(255,143,163,0.48));
+      opacity:0;
+      transition:.22s ease;
+    }
+    .soft-cta span{ position:relative; z-index:1; }
+    .soft-cta:hover{ transform: translateY(-2px); box-shadow: 0 18px 34px rgba(31,38,135,0.16); }
+    .soft-cta:hover::before{ opacity:0.80; }
+    .soft-cta:active{ transform: translateY(0) scale(0.98); }
+
+    /* Right stream */
+    .stream{
+      font-size: 0.88rem;
+      line-height: 1.75;
+      color: var(--text-light);
+      height: 100%;
+      overflow:hidden;
+      position:relative;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.28);
+      border: 1px solid rgba(255,255,255,0.75);
+      padding: 14px;
+    }
+    .entry{
+      opacity:0;
+      transform: translateY(10px);
+      animation: fadeUp 3.8s forwards;
+      padding: 8px 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.48);
+      border: 1px solid rgba(255,255,255,0.80);
+      margin-bottom: 10px;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .18s ease, box-shadow .18s ease;
+      color: #51607b;
+      display:flex; justify-content:space-between; gap: 10px;
+      align-items:center;
+    }
+    .entry:hover{
+      transform: translateY(8px) scale(1.01);
+      box-shadow: 0 14px 30px rgba(31,38,135,0.14);
+      color: #2f3a50;
+    }
+    .entry code{
+      font-family:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+      font-size: 0.72rem;
+      opacity:0.75;
+      white-space:nowrap;
+    }
+
+    @keyframes fadeUp{
+      from{ opacity:0; transform: translateY(12px); }
+      to{ opacity:1; transform: translateY(0px); }
+    }
+
+    /* Bottom */
+    .bottom{
+      grid-column: 1 / -1;
+      display:flex;
+      justify-content:center;
+      gap: 18px;
+      align-items:flex-end;
+      pointer-events:none;
+    }
+    .soft-button{
+      pointer-events:auto;
+      text-decoration:none;
+      background: rgba(255,255,255,0.62);
+      padding: 15px 28px;
+      border-radius: 999px;
+      display:flex;
+      align-items:center;
+      gap: 12px;
+      color: var(--text-dark);
+      font-weight: 900;
+      box-shadow: 0 10px 22px rgba(0,0,0,0.08);
+      border: 2px solid rgba(255,255,255,0.85);
+      transition: transform .22s ease, box-shadow .22s ease;
+      position:relative;
+      overflow:hidden;
+      user-select:none;
+    }
+    .soft-button::before{
+      content:'';
+      position:absolute; inset:0;
+      opacity:0;
+      transition: .28s ease;
+      background: linear-gradient(45deg, var(--p-mint), var(--p-blue));
+      z-index:0;
+    }
+    .soft-button > *{ position:relative; z-index:1; }
+    .soft-button:hover{
+      transform: translateY(-4px);
+      box-shadow: 0 20px 38px rgba(99,214,255,0.30);
+      color: #fff;
+    }
+    .soft-button:hover::before{ opacity:1; }
+    .btn-icon{ font-size: 1.1rem; }
+
+    /* Click ripple burst */
+    .burst{
+      position: fixed;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      left: 0; top: 0;
+      transform: translate(-50%,-50%);
+      pointer-events:none;
+      z-index: 25;
+      background: radial-gradient(circle, rgba(255,255,255,0.9), rgba(255,255,255,0.0) 60%);
+      mix-blend-mode: overlay;
+      animation: burst 700ms ease-out forwards;
+      filter: blur(0.2px);
+    }
+    .burst::after{
+      content:"";
+      position:absolute; inset:-10px;
+      border-radius: 50%;
+      border: 2px solid rgba(99,214,255,0.55);
+      opacity:0.7;
+      animation: ring 700ms ease-out forwards;
+    }
+    @keyframes burst{
+      to{ width: 520px; height: 520px; opacity:0; }
+    }
+    @keyframes ring{
+      to{ transform: scale(1.2); opacity:0; }
+    }
+
+    /* Modal */
+    .modal-backdrop{
+      position:fixed; inset:0;
+      z-index: 40;
+      background: rgba(10, 16, 28, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      opacity:0;
+      pointer-events:none;
+      transition: opacity .22s ease;
+    }
+    .modal-backdrop.show{
+      opacity:1;
+      pointer-events:auto;
+    }
+    .modal{
+      position:absolute;
+      left:50%; top:50%;
+      transform: translate(-50%,-50%) scale(0.98);
+      width: min(720px, 92vw);
+      border-radius: 30px;
+      background: rgba(255,255,255,0.82);
+      border: 1px solid rgba(255,255,255,0.95);
+      box-shadow: 0 26px 70px rgba(31,38,135,0.22);
+      padding: 18px;
+      opacity:0;
+      transition: opacity .22s ease, transform .22s ease;
+      overflow:hidden;
+    }
+    .modal-backdrop.show .modal{
+      opacity:1;
+      transform: translate(-50%,-50%) scale(1);
+    }
+    .modal-head{
+      display:flex; justify-content:space-between; align-items:center;
+      padding: 6px 6px 12px 6px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .modal-title{
+      font-family:"Space Grotesk", system-ui, sans-serif;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--text-dark);
+      font-size: 1.05rem;
+      text-transform: uppercase;
+    }
+    .xbtn{
+      border:none;
+      width: 44px; height: 44px;
+      border-radius: 16px;
+      cursor:pointer;
+      background: rgba(255,255,255,0.76);
+      border: 1px solid rgba(0,0,0,0.08);
+      box-shadow: 0 12px 22px rgba(31,38,135,0.12);
+      font-size: 16px;
+      color: var(--text-dark);
+      transition: transform .18s ease;
+    }
+    .xbtn:hover{ transform: translateY(-2px); }
+    .modal-body{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .modal-card{
+      border-radius: 18px;
+      padding: 14px;
+      background: rgba(255,255,255,0.66);
+      border: 1px solid rgba(0,0,0,0.06);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.25);
+    }
+    .modal-card .k{
+      font-family:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+      letter-spacing: 2px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      opacity:0.75;
+      margin-bottom: 8px;
+    }
+    .modal-card .v{
+      font-family:"Space Grotesk", system-ui, sans-serif;
+      font-weight: 900;
+      font-size: 1.35rem;
+      color: var(--text-dark);
+    }
+    .modal-card .p{
+      margin-top: 6px;
+      color: var(--text-light);
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    /* Toast */
+    .toast{
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(18px);
+      z-index: 30;
+      pointer-events:none;
+      opacity:0;
+      transition: opacity .24s ease, transform .24s ease;
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(255,255,255,0.92);
+      box-shadow: 0 18px 44px rgba(31,38,135,0.18);
+      border-radius: 999px;
+      padding: 12px 16px;
+      color: var(--text-dark);
+      font-family:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+      white-space:nowrap;
+      user-select:none;
+    }
+    .toast.show{
+      opacity:1;
+      transform: translateX(-50%) translateY(0px);
+    }
+
+    /* Responsive */
+    @media (max-width: 1020px){
+      .soft-ui{
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto;
+        overflow:auto;
+        padding: 16px;
+      }
+      .header{ flex-wrap:wrap; justify-content:space-between; }
+      .bottom{ flex-direction: column; align-items:center; }
+      .soft-button{ width: 92%; justify-content:center; }
+      .modal-body{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="ambient-canvas"></canvas>
+  <div class="cursor-glow" id="cursorGlow"></div>
+  <div class="grain" id="grain"></div>
+
+  <div class="soft-ui">
+
+    <!-- HEADER -->
+    <div class="glass header">
+      <div class="statusline">
+        <span class="dot"></span>
+        <span id="sysStatus">SYSTEM STATUS: HARMONIZED</span>
+      </div>
+
+      <div class="datebox">
+        <span id="date-today">LOADING</span>
+        <span class="sep">|</span>
+        <span id="clock-now">00:00:00</span>
+      </div>
+
+      <div class="toggles">
+        <div class="toggle on" id="tgMotion" title="Toggle motion">
+          <label for="tgMotionBtn">Motion</label>
+          <div class="switch" id="tgMotionBtn"><div class="knob"></div></div>
+        </div>
+        <div class="toggle on" id="tgGrain" title="Toggle grain">
+          <label for="tgGrainBtn">Grain</label>
+          <div class="switch" id="tgGrainBtn"><div class="knob"></div></div>
+        </div>
+        <button class="pillbtn" id="btnBurst"><span>Burst</span></button>
+      </div>
+    </div>
+
+    <!-- LEFT PANEL -->
+    <div class="glass">
+      <div>
+        <div class="label">Ethereal Resonance</div>
+        <div class="value" id="resonance-val">Stable</div>
+        <div class="orb" id="orb" title="Click to pulse"></div>
+      </div>
+
+      <div style="margin-top: 10px;">
+        <div class="label">Active Synergy Threads</div>
+        <div class="value" id="threads-val">8,412</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="mini-card" id="card-temp">
+          <div class="mini-k">core temp</div>
+          <div class="mini-v"><span id="temp-val">45.2</span>°C</div>
+        </div>
+        <div class="mini-card" id="card-load">
+          <div class="mini-k">ai load</div>
+          <div class="mini-v"><span id="ai-val">92</span>%</div>
+        </div>
+        <div class="mini-card" id="card-veil">
+          <div class="mini-k">veil index</div>
+          <div class="mini-v" id="veil-val">soft</div>
+        </div>
+        <div class="mini-card" id="card-node">
+          <div class="mini-k">active nodes</div>
+          <div class="mini-v"><span id="nodes-val">128</span></div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top: 10px;">
+        <button class="pillbtn" id="btnWhisper"><span>Whisper</span></button>
+        <button class="pillbtn" id="btnCalm"><span>Calm</span></button>
+        <button class="pillbtn" id="btnShift"><span>Shift</span></button>
+      </div>
+    </div>
+
+    <!-- CENTER -->
+    <div class="center">
+      <h1 class="brand">FORCEND</h1>
+
+      <div class="subtitle" id="subtitle">
+        <span class="tag nerd" id="tagType">NERD</span>
+        <span id="dynamic-subtitle">Booting quiet protocol…</span>
+      </div>
+
+      <div class="center-actions">
+        <button class="soft-cta" id="ctaReveal"><span>Reveal Layer</span></button>
+        <button class="soft-cta" id="ctaTune"><span>Tune Signal</span></button>
+        <button class="soft-cta" id="ctaArchive"><span>Open Archive</span></button>
+        <button class="soft-cta" id="ctaPulse"><span>Pulse UI</span></button>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="glass">
+      <div class="label">Consciousness Stream</div>
+      <div class="stream" id="stream-container"></div>
+
+      <div style="margin-top: 12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="pillbtn" id="btnMark"><span>Mark</span></button>
+        <button class="pillbtn" id="btnMute"><span>Mute</span></button>
+        <button class="pillbtn" id="btnClear"><span>Clear</span></button>
+      </div>
+    </div>
+
+    <!-- BOTTOM -->
+    <div class="bottom">
+      <a href="https://superchainsociety.com" target="_blank" class="soft-button">
+        <span class="btn-icon">❖</span><span>SuperChain Society</span>
+      </a>
+      <a href="https://laynel.com" target="_blank" class="soft-button">
+        <span class="btn-icon">✦</span><span>Laynel Design</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- TOAST + MODAL -->
+  <div class="toast" id="toast">...</div>
+
+  <div class="modal-backdrop" id="modalBack">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title" id="modalTitle">Layer</div>
+        <button class="xbtn" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ===== Cursor tracking for glow + orb highlight ===== */
+    const cursorGlow = document.getElementById('cursorGlow');
+    const root = document.documentElement;
+    window.addEventListener('mousemove', (e)=>{
+      const mx = (e.clientX / innerWidth) * 100;
+      const my = (e.clientY / innerHeight) * 100;
+      root.style.setProperty('--mx', `${mx}%`);
+      root.style.setProperty('--my', `${my}%`);
+    });
+
+    /* ===== Date + time ===== */
+    const dateEl = document.getElementById('date-today');
+    const clockEl = document.getElementById('clock-now');
+    const dateOptions = { weekday:'long', year:'numeric', month:'long', day:'numeric' };
+    function tick(){
+      const d = new Date();
+      dateEl.textContent = d.toLocaleDateString('en-US', dateOptions);
+      clockEl.textContent = d.toLocaleTimeString();
+    }
+    tick(); setInterval(tick, 1000);
+
+    /* ===== Toast helper ===== */
+    const toast = document.getElementById('toast');
+    let toastT = null;
+    function showToast(msg){
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastT);
+      toastT = setTimeout(()=>toast.classList.remove('show'), 1400);
+    }
+
+    /* ===== Modal helper ===== */
+    const modalBack = document.getElementById('modalBack');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalBody = document.getElementById('modalBody');
+    document.getElementById('modalClose').addEventListener('click', ()=> modalBack.classList.remove('show'));
+    modalBack.addEventListener('click', (e)=>{ if(e.target === modalBack) modalBack.classList.remove('show'); });
+
+    function openModal(title, cards){
+      modalTitle.textContent = title;
+      modalBody.innerHTML = cards.map(c => `
+        <div class="modal-card">
+          <div class="k">${c.k}</div>
+          <div class="v">${c.v}</div>
+          <div class="p">${c.p}</div>
+        </div>
+      `).join("");
+      modalBack.classList.add('show');
+    }
+
+    /* ===== Ambient canvas blobs ===== */
+    const canvas = document.getElementById('ambient-canvas');
+    const ctx = canvas.getContext('2d');
+    let width, height, blobs = [];
+    const colors = ['#86F7D0', '#FF8FA3', '#63D6FF', '#B58CFF', '#FFE27A'];
+
+    function initCanvas(){
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      blobs = [];
+      for(let i=0;i<8;i++) blobs.push(new Blob());
+    }
+    class Blob{
+      constructor(){
+        this.x = Math.random()*width;
+        this.y = Math.random()*height;
+        this.vx = (Math.random()-0.5)*0.18;
+        this.vy = (Math.random()-0.5)*0.18;
+        this.radius = Math.random()*240 + 170;
+        this.color = colors[(Math.random()*colors.length)|0];
+        this.angle = Math.random()*Math.PI*2;
+      }
+      update(){
+        const m = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion')) || 1;
+        this.x += Math.cos(this.angle)*this.vx*m;
+        this.y += Math.sin(this.angle)*this.vy*m;
+        this.angle += 0.004*m;
+
+        if(this.x < -160 || this.x > width+160) this.vx *= -1;
+        if(this.y < -160 || this.y > height+160) this.vy *= -1;
+      }
+      draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
+        const g = ctx.createRadialGradient(this.x,this.y,0,this.x,this.y,this.radius);
+        g.addColorStop(0, this.color);
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = g;
+        ctx.fill();
+      }
+    }
+    function animateCanvas(){
+      ctx.clearRect(0,0,width,height);
+      ctx.globalCompositeOperation = 'multiply';
+      blobs.forEach(b=>{ b.update(); b.draw(); });
+      requestAnimationFrame(animateCanvas);
+    }
+    window.addEventListener('resize', initCanvas);
+
+    /* ===== Click burst visual ===== */
+    function spawnBurst(x,y){
+      const b = document.createElement('div');
+      b.className = 'burst';
+      b.style.left = x + 'px';
+      b.style.top = y + 'px';
+      document.body.appendChild(b);
+      setTimeout(()=> b.remove(), 760);
+    }
+    window.addEventListener('click', (e)=>{
+      spawnBurst(e.clientX, e.clientY);
+      // tiny global "spark" on click
+      document.body.style.filter = "saturate(1.1) contrast(1.03)";
+      setTimeout(()=> document.body.style.filter = "none", 140);
+    });
+
+    /* ===== Nerd + Stoic alternating subtitle ===== */
+    const tagType = document.getElementById('tagType');
+    const subEl = document.getElementById('dynamic-subtitle');
+
+    const nerd = [
+      "Boot sequence complete: ∑(calm) → stable output.",
+      "TLS handshake with the unknown. Cipher: pastel.",
+      "Cache warmed. Latency reduced. Curiosity increased.",
+      "Neural threads synchronized: Δt ≈ gentle.",
+      "Entropy sampled. Noise filtered. Signal kept.",
+      "Protocol: listen first, then compute."
+    ];
+    const stoic = [
+      "You control the effort, not the outcome.",
+      "The obstacle becomes the way.",
+      "Waste no time arguing what is good. Be it.",
+      "If it is endurable, then endure it.",
+      "What stands in the way becomes the path.",
+      "Choose not to be harmed and you won't feel harmed."
+    ];
+
+    let mode = 0; // 0 nerd, 1 stoic
+    function rotateSubtitle(forceMode=null){
+      if(forceMode !== null) mode = forceMode;
+      const list = mode === 0 ? nerd : stoic;
+      const label = mode === 0 ? "NERD" : "STOIC";
+      tagType.textContent = label;
+      tagType.className = "tag " + (mode===0 ? "nerd" : "stoic");
+
+      subEl.style.opacity = 0;
+      subEl.style.transform = "translateY(6px)";
+      setTimeout(()=>{
+        subEl.textContent = list[(Math.random()*list.length)|0];
+        subEl.style.opacity = 1;
+        subEl.style.transform = "translateY(0px)";
+      }, 240);
+
+      mode = 1 - mode;
+    }
+    rotateSubtitle(0);
+    setInterval(()=> rotateSubtitle(null), 5200);
+
+    /* ===== Coherent metrics (small drift) ===== */
+    const resonanceVal = document.getElementById('resonance-val');
+    const threadsVal = document.getElementById('threads-val');
+    const tempVal = document.getElementById('temp-val');
+    const aiVal = document.getElementById('ai-val');
+    const veilVal = document.getElementById('veil-val');
+    const nodesVal = document.getElementById('nodes-val');
+    const sysStatus = document.getElementById('sysStatus');
+
+    let temp = 45.2, tempTarget = 45.2;
+    const minT = 44.7, maxT = 46.0;
+
+    let ai = 92, aiTarget = 92;
+    let threads = 8412, threadsTarget = 8412;
+    let nodes = 128, nodesTarget = 128;
+
+    const veilStates = ["soft", "mist", "quiet", "hush", "drift"];
+    const resStates = ["Stable", "Harmonized", "Coherent", "Calm", "Aligned"];
+
+    function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+    function updateMetrics(){
+      if(Math.random() < 0.20) tempTarget = clamp(tempTarget + (Math.random()-0.5)*0.18, minT, maxT);
+      temp += (tempTarget - temp) * 0.12;
+
+      if(Math.random() < 0.18) aiTarget = clamp(aiTarget + (Math.random()-0.5)*2.2, 88, 96);
+      ai += (aiTarget - ai) * 0.10;
+
+      if(Math.random() < 0.16) threadsTarget = clamp(threadsTarget + Math.round((Math.random()-0.5)*240), 7600, 9600);
+      threads += (threadsTarget - threads) * 0.10;
+
+      if(Math.random() < 0.14) nodesTarget = clamp(nodesTarget + Math.round((Math.random()-0.5)*6), 110, 160);
+      nodes += (nodesTarget - nodes) * 0.10;
+
+      tempVal.textContent = temp.toFixed(1);
+      aiVal.textContent = Math.round(ai);
+      nodesVal.textContent = Math.round(nodes);
+      threadsVal.textContent = Math.round(threads).toLocaleString();
+
+      if(Math.random() < 0.22){
+        veilVal.textContent = veilStates[(Math.random()*veilStates.length)|0];
+        resonanceVal.textContent = resStates[(Math.random()*resStates.length)|0];
+        sysStatus.textContent = "SYSTEM STATUS: " + ["HARMONIZED","SOFT-LOCK","LISTENING","ALIGNED","CALM"][ (Math.random()*5)|0 ];
+      }
+    }
+    setInterval(updateMetrics, 900);
+
+    /* ===== Stream log (clickable) ===== */
+    const stream = document.getElementById('stream-container');
+    const thoughts = [
+      { t:"Synchronizing dream states…", meta:"SIG/Δ", d:"A low-frequency calibration passes through the lattice." },
+      { t:"Acknowledging new connection.", meta:"NODE/OK", d:"A visitor arrives without leaving footprints." },
+      { t:"Filtering ambient noise.", meta:"DSP", d:"Soft masks applied, loud signals damped." },
+      { t:"Pulse: steady.", meta:"CLK", d:"Rhythm confirmed. Nothing spills." },
+      { t:"Pattern recognized.", meta:"HASH", d:"A familiar shape, slightly out of phase." },
+      { t:"Thread folded.", meta:"ROUTE", d:"A route hides inside a route." },
+      { t:"Veil adjusted.", meta:"MASK", d:"Visibility changes with attention." }
+    ];
+
+    function addThought(){
+      const item = thoughts[(Math.random()*thoughts.length)|0];
+      const el = document.createElement('div');
+      el.className = 'entry';
+      el.innerHTML = `<span>• ${item.t}</span><code>${item.meta}</code>`;
+      el.addEventListener('click', ()=>{
+        showToast("ENTRY OPENED");
+        openModal("Stream Fragment", [
+          { k:"summary", v:item.t, p:item.d },
+          { k:"veil", v:veilVal.textContent, p:"Soft classification updated." },
+          { k:"threads", v:threadsVal.textContent, p:"Background weave continues." },
+          { k:"note", v:"unnamed", p:"Some layers refuse labels." }
+        ]);
+      });
+      stream.prepend(el);
+      while(stream.children.length > 7) stream.lastChild.remove();
+    }
+    let streamTimer = setInterval(addThought, 2300);
+    addThought(); addThought();
+
+    /* ===== Controls / interactions ===== */
+    const orb = document.getElementById('orb');
+
+    orb.addEventListener('click', ()=>{
+      showToast("RESONANCE PULSE");
+      blobs.forEach(b=>{ b.vx *= 1.5; b.vy *= 1.5; });
+      setTimeout(()=> blobs.forEach(b=>{ b.vx *= 0.70; b.vy *= 0.70; }), 360);
+      rotateSubtitle(0); // nerd on orb
+    });
+
+    // Center buttons
+    document.getElementById('ctaReveal').addEventListener('click', ()=>{
+      showToast("LAYER REVEALED");
+      rotateSubtitle(1); // stoic on reveal
+      openModal("Reveal Layer", [
+        { k:"layer", v:"soft-shell", p:"A surface that keeps secrets politely." },
+        { k:"state", v:sysStatus.textContent.replace("SYSTEM STATUS: ",""), p:"Calm persists." },
+        { k:"signal", v:veilVal.textContent, p:"Mystery remains intentional." },
+        { k:"threads", v:threadsVal.textContent, p:"Weave density stable." }
+      ]);
+    });
+
+    document.getElementById('ctaTune').addEventListener('click', ()=>{
+      showToast("TUNED");
+      // shift palette emphasis
+      document.body.style.filter = "hue-rotate(10deg) saturate(1.06)";
+      setTimeout(()=> document.body.style.filter = "none", 240);
+      rotateSubtitle(0);
+    });
+
+    document.getElementById('ctaArchive').addEventListener('click', ()=>{
+      showToast("ARCHIVE OPEN");
+      openModal("Archive", [
+        { k:"fragment", v:"index-Δ", p:"A small record of large intentions." },
+        { k:"echo", v:(96 + Math.floor(Math.random()*4)) + "%", p:"Reflections remain consistent." },
+        { k:"nodes", v:String(Math.round(nodes)), p:"Constellation hum: quiet." },
+        { k:"hint", v:"patience", p:"The system grows by inches." }
+      ]);
+      rotateSubtitle(1);
+    });
+
+    document.getElementById('ctaPulse').addEventListener('click', ()=>{
+      showToast("UI PULSE");
+      // pulse panels
+      document.querySelectorAll('.glass').forEach((p,i)=>{
+        p.style.transform = "translateY(-4px) scale(1.005)";
+        setTimeout(()=> p.style.transform = "", 180 + i*20);
+      });
+      rotateSubtitle(0);
+    });
+
+    // Left buttons
+    document.getElementById('btnWhisper').addEventListener('click', ()=>{
+      showToast("WHISPER SENT");
+      spawnBurst(innerWidth*0.5, innerHeight*0.48);
+      rotateSubtitle(1);
+    });
+
+    document.getElementById('btnCalm').addEventListener('click', ()=>{
+      showToast("CALM APPLIED");
+      blobs.forEach(b=>{ b.vx *= 0.72; b.vy *= 0.72; });
+      rotateSubtitle(1);
+    });
+
+    document.getElementById('btnShift').addEventListener('click', ()=>{
+      showToast("SHIFTED");
+      // change blur intensity subtly
+      const cur = parseFloat(getComputedStyle(root).getPropertyValue('--blur')) || 18;
+      root.style.setProperty('--blur', (cur === 18 ? 24 : 18));
+      rotateSubtitle(0);
+    });
+
+    // Right buttons
+    document.getElementById('btnMark').addEventListener('click', ()=>{
+      showToast("MARKED");
+      addThought();
+    });
+    document.getElementById('btnMute').addEventListener('click', ()=>{
+      showToast("MUTED");
+      clearInterval(streamTimer);
+      streamTimer = setInterval(addThought, 4200);
+    });
+    document.getElementById('btnClear').addEventListener('click', ()=>{
+      showToast("CLEARED");
+      stream.innerHTML = "";
+      addThought();
+    });
+
+    // Header burst button
+    document.getElementById('btnBurst').addEventListener('click', ()=>{
+      showToast("BURST");
+      spawnBurst(innerWidth*0.5, 90);
+      blobs.forEach(b=>{ b.vx *= 1.7; b.vy *= 1.7; });
+      setTimeout(()=> blobs.forEach(b=>{ b.vx *= 0.65; b.vy *= 0.65; }), 360);
+    });
+
+    // Mini cards
+    document.getElementById('card-temp').addEventListener('click', ()=>{
+      openModal("Thermal", [
+        { k:"core temp", v:temp.toFixed(1) + "°C", p:"A narrow drift. No sudden spikes." },
+        { k:"range", v:`${minT.toFixed(1)}–${maxT.toFixed(1)}°C`, p:"Quiet bounds maintained." },
+        { k:"resonance", v:resonanceVal.textContent, p:"Soft coherence holds." },
+        { k:"note", v:"steady", p:"Stability can be a disguise." }
+      ]);
+      rotateSubtitle(0);
+    });
+    document.getElementById('card-load').addEventListener('click', ()=>{
+      openModal("Load", [
+        { k:"ai load", v:Math.round(ai) + "%", p:"Gentle pressure, consistent pace." },
+        { k:"threads", v:threadsVal.textContent, p:"Weave density correlates softly." },
+        { k:"mode", v:"adaptive", p:"No harsh jumps." },
+        { k:"hint", v:"quiet power", p:"Strong signals can be calm." }
+      ]);
+      rotateSubtitle(0);
+    });
+    document.getElementById('card-veil').addEventListener('click', ()=>{
+      openModal("Veil", [
+        { k:"veil index", v:veilVal.textContent, p:"A softness that moves with attention." },
+        { k:"visibility", v:["low","soft","partial"][ (Math.random()*3)|0 ], p:"Enough to intrigue." },
+        { k:"echo", v:(96 + Math.floor(Math.random()*4)) + "%", p:"Reflections remain stable." },
+        { k:"note", v:"unnamed", p:"Some layers refuse labels." }
+      ]);
+      rotateSubtitle(1);
+    });
+    document.getElementById('card-node').addEventListener('click', ()=>{
+      openModal("Nodes", [
+        { k:"active nodes", v:String(Math.round(nodes)), p:"A calm constellation." },
+        { k:"pulse", v:["steady","soft","even"][ (Math.random()*3)|0 ], p:"Quiet rhythm confirmed." },
+        { k:"threads", v:threadsVal.textContent, p:"Connections persist under glass." },
+        { k:"hint", v:"listening", p:"Not everything speaks to be heard." }
+      ]);
+      rotateSubtitle(1);
+    });
+
+    /* ===== Toggles: motion + grain ===== */
+    const tgMotion = document.getElementById('tgMotion');
+    const tgGrain = document.getElementById('tgGrain');
+    const grainEl = document.getElementById('grain');
+
+    function setToggle(el, on){
+      el.classList.toggle('on', on);
+    }
+    function isOn(el){ return el.classList.contains('on'); }
+
+    tgMotion.addEventListener('click', ()=>{
+      const on = !isOn(tgMotion);
+      setToggle(tgMotion, on);
+      root.style.setProperty('--motion', on ? 1 : 0);
+      showToast(on ? "MOTION ON" : "MOTION OFF");
+    });
+
+    tgGrain.addEventListener('click', ()=>{
+      const on = !isOn(tgGrain);
+      setToggle(tgGrain, on);
+      grainEl.style.display = on ? "block" : "none";
+      showToast(on ? "GRAIN ON" : "GRAIN OFF");
+    });
+
+    /* ===== Global click burst helper (used by buttons too) ===== */
+    function spawnBurst(x,y){
+      const b = document.createElement('div');
+      b.className = 'burst';
+      b.style.left = x + 'px';
+      b.style.top = y + 'px';
+      document.body.appendChild(b);
+      setTimeout(()=> b.remove(), 760);
+    }
+
+    /* ===== Init ===== */
+    initCanvas();
+    animateCanvas();
+  </script>
+</body>
+</html>
